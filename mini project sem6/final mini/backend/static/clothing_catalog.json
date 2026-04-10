@@ -1,0 +1,142 @@
+[
+  {
+    "id": "female_dress_1.png",
+    "name": "Floral Summer Dress",
+    "category": "dress",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=300&q=80"
+  },
+  {
+    "id": "female_dress_2.png",
+    "name": "Elegant Evening Dress",
+    "category": "dress",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=300&q=80"
+  },
+  {
+    "id": "female_dress_3.png",
+    "name": "Midi Wrap Dress",
+    "category": "dress",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=300&q=80"
+  },
+  {
+    "id": "female_top_1.png",
+    "name": "Classic White Blouse",
+    "category": "top",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=300&q=80"
+  },
+  {
+    "id": "female_top_2.png",
+    "name": "Casual Crop Top",
+    "category": "top",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1552902865-b72c031ac5ea?w=300&q=80"
+  },
+  {
+    "id": "female_top_3.png",
+    "name": "Floral Blouse",
+    "category": "top",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=300&q=80"
+  },
+  {
+    "id": "female_top_4.png",
+    "name": "Striped Knit Top",
+    "category": "top",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=300&q=80"
+  },
+  {
+    "id": "female_bottom_1.png",
+    "name": "High-Waist Jeans",
+    "category": "bottom",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1475178626620-a4d074967452?w=300&q=80"
+  },
+  {
+    "id": "female_bottom_2.png",
+    "name": "Midi Skirt",
+    "category": "bottom",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?w=300&q=80"
+  },
+  {
+    "id": "female_bottom_3.png",
+    "name": "Flared Skirt",
+    "category": "bottom",
+    "gender": "female",
+    "thumbnail": "https://images.unsplash.com/photo-1561861422-a549073e547a?w=300&q=80"
+  },
+  {
+    "id": "male_shirt_1.png",
+    "name": "Oxford Button-Down",
+    "category": "top",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=300&q=80"
+  },
+  {
+    "id": "male_shirt_2.png",
+    "name": "Slim Fit Polo",
+    "category": "top",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1625910513413-d7b28da5ad9c?w=300&q=80"
+  },
+  {
+    "id": "male_shirt_3.png",
+    "name": "Casual Linen Shirt",
+    "category": "top",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?w=300&q=80"
+  },
+  {
+    "id": "male_shirt_4.png",
+    "name": "Graphic Tee",
+    "category": "top",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=300&q=80"
+  },
+  {
+    "id": "male_jacket_1.png",
+    "name": "Leather Biker Jacket",
+    "category": "top",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=300&q=80"
+  },
+  {
+    "id": "male_jacket_2.png",
+    "name": "Denim Jacket",
+    "category": "top",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1542272604-787c3835535d?w=300&q=80"
+  },
+  {
+    "id": "male_bottom_1.png",
+    "name": "Slim Chinos",
+    "category": "bottom",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=300&q=80"
+  },
+  {
+    "id": "male_bottom_2.png",
+    "name": "Classic Denim Jeans",
+    "category": "bottom",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1542272454315-4c01d7abdf4a?w=300&q=80"
+  },
+  {
+    "id": "male_bottom_3.png",
+    "name": "Cargo Pants",
+    "category": "bottom",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=300&q=80"
+  },
+  {
+    "id": "male_bottom_4.png",
+    "name": "Track Joggers",
+    "category": "bottom",
+    "gender": "male",
+    "thumbnail": "https://images.unsplash.com/photo-1556906781-9a412961a17d?w=300&q=80"
+  }
+]

@@ -1,0 +1,34 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# requirements.txt — Smart Fit v2 Backend
+# Install with: pip install -r requirements.txt
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Web framework
+flask==3.0.3
+flask-cors==4.0.1
+flask-login==0.6.3
+
+# Computer vision
+opencv-python==4.10.0.84
+
+# Pose detection (Google MediaPipe)
+mediapipe==0.10.14
+
+# Image processing
+Pillow==10.3.0
+
+# Numerical computing
+numpy==1.26.4
+
+# ML utilities (for skin tone K-Means — lightweight, no TF needed)
+scikit-learn==1.4.2
+
+# Password hashing — included with Flask via Werkzeug, listed for clarity
+werkzeug==3.0.3
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Optional (NOT required for core functionality):
+#   tensorflow>=2.15  — needed ONLY if you want to enable the full
+#                        ResNet50 visual-similarity outfit engine.
+#                        Install separately: pip install tensorflow
+# ──────────────────────────────────────────────────────────────────────────────

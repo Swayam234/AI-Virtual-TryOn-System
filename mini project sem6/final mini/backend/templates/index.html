@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Fit — AI Virtual Try-On</title>
+  <meta name="description"
+    content="Try on clothes virtually using AI-powered pose detection and real-time overlay. Upload your photo and see any outfit on yourself instantly." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    /* ══════════════════════════════════════════════
+       DESIGN TOKENS
+    ══════════════════════════════════════════════ */
+    :root {
+      --bg-base: #07080f;
+      --bg-surface: #0e1020;
+      --bg-card: rgba(255, 255, 255, 0.04);
+      --bg-card-hover: rgba(255, 255, 255, 0.07);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --accent-1: #7c3aed;
+      /* violet */
+      --accent-2: #a855f7;
+      /* purple */
+      --accent-3: #ec4899;
+      /* pink */
+      --accent-glow: rgba(124, 58, 237, 0.35);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #475569;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 22px;
+      --radius-xl: 32px;
+      --shadow-glow: 0 0 40px rgba(124, 58, 237, 0.25);
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ══════════════════════════════════════════════
+       RESET & BASE
+    ══════════════════════════════════════════════ */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--accent-1);
+      border-radius: 3px;
+    }
+
+    /* ══════════════════════════════════════════════
+       ANIMATED BACKGROUND GRADIENT
+    ══════════════════════════════════════════════ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(124, 58, 237, 0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(236, 72, 153, 0.08) 0%, transparent 60%),
+        var(--bg-base);
+      pointer-events: none;
+    }
+
+    /* ══════════════════════════════════════════════
+       HEADER / NAV
+    ══════════════════════════════════════════════ */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 40px;
+      background: rgba(7, 8, 15, 0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      font-size: 1.5rem;
+      -webkit-text-fill-color: initial;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link {
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: var(--transition);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: var(--bg-card);
+    }
+
+    .nav-link.active {
+      color: var(--accent-2);
+      background: rgba(124, 58, 237, 0.12);
+    }
+
+    .nav-cta {
+      padding: 9px 20px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      text-decoration: none;
+    }
+
+    .nav-cta:hover {
+      opacity: 0.88;
+      transform: translateY(-1px);
+    }
+
+    /* ══════════════════════════════════════════════
+       MAIN LAYOUT — 3 COLUMNS
+    ══════════════════════════════════════════════ */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr 300px;
+      grid-template-rows: 1fr;
+      gap: 0;
+      height: calc(100vh - 61px);
+      overflow: hidden;
+    }
+
+    /* ══════════════════════════════════════════════
+       LEFT PANEL — Controls
+    ══════════════════════════════════════════════ */
+    .left-panel {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .panel-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .panel-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* Gender Toggle */
+    .gender-toggle {
+      display: flex;
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .gender-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .gender-btn.active {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .gender-btn:not(.active):hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    /* Mode Toggle */
+    .mode-toggle {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: left;
+    }
+
+    .mode-btn .mode-icon {
+      font-size: 1.2rem;
+    }
+
+    .mode-btn .mode-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .mode-btn.active {
+      background: rgba(124, 58, 237, 0.15);
+      border-color: var(--accent-1);
+      color: var(--accent-2);
+    }
+
+    .mode-btn:not(.active):hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .mode-btn.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .mode-badge {
+      margin-left: auto;
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--glass-border);
+    }
+
+    .mode-btn.active .mode-badge {
+      background: var(--accent-1);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    /* Category Filter */
+    .category-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cat-pill {
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .cat-pill.active {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .cat-pill:not(.active):hover {
+      color: var(--text-primary);
+      border-color: var(--accent-2);
+    }
+
+    /* Clothing Grid */
+    .clothing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .clothing-card {
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 2px solid var(--glass-border);
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      background: var(--bg-card);
+      aspect-ratio: 3/4;
+    }
+
+    .clothing-card:hover {
+      border-color: var(--accent-2);
+      transform: translateY(-2px);
+    }
+
+    .clothing-card.selected {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+    }
+
+    .clothing-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+
+    .clothing-card:hover img {
+      transform: scale(1.05);
+    }
+
+    .clothing-card .check-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-1);
+      color: #fff;
+      font-size: 0.7rem;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clothing-card.selected .check-badge {
+      display: flex;
+    }
+
+    .clothing-card .card-name {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 6px 8px 7px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+      font-size: 0.68rem;
+      color: #fff;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .clothes-loading {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 30px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    /* ══════════════════════════════════════════════
+       CENTER PANEL — Preview Canvas
+    ══════════════════════════════════════════════ */
+    .center-panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-base);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .preview-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Upload Zone */
+    .upload-zone {
+      width: 100%;
+      max-width: 500px;
+      border: 2px dashed var(--glass-border);
+      border-radius: var(--radius-xl);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 60px 30px;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      background: var(--bg-card);
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--accent-2);
+      background: rgba(124, 58, 237, 0.06);
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    .upload-icon {
+      font-size: 3.5rem;
+      opacity: 0.5;
+    }
+
+    .upload-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .upload-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .upload-btn-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-upload,
+    .btn-webcam {
+      padding: 11px 22px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-upload {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+    }
+
+    .btn-upload:hover {
+      opacity: 0.88;
+      transform: translateY(-1px);
+    }
+
+    .btn-webcam {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--glass-border);
+    }
+
+    .btn-webcam:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-webcam.active-webcam {
+      background: rgba(236, 72, 153, 0.15);
+      border-color: var(--accent-3);
+      color: var(--accent-3);
+    }
+
+    /* Preview Split */
+    .preview-split {
+      display: none;
+      width: 100%;
+      height: 100%;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .preview-split.visible {
+      display: flex;
+    }
+
+    .preview-pane {
+      flex: 1;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      position: relative;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-pane img,
+    .preview-pane video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .preview-label {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: rgba(7, 8, 15, 0.6);
+      border: 1px solid var(--glass-border);
+      padding: 4px 12px;
+      border-radius: 99px;
+      backdrop-filter: blur(4px);
+    }
+
+    .pane-result .preview-label {
+      color: var(--accent-2);
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(7, 8, 15, 0.75);
+      backdrop-filter: blur(8px);
+      border-radius: var(--radius-xl);
+      z-index: 5;
+    }
+
+    .loading-overlay.hidden {
+      display: none;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: var(--accent-2);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-text {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Action bar */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px 24px;
+      border-top: 1px solid var(--glass-border);
+      background: var(--bg-surface);
+    }
+
+    .btn-tryon {
+      padding: 13px 36px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-3));
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 24px rgba(124, 58, 237, 0.4);
+    }
+
+    .btn-tryon:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 32px rgba(124, 58, 237, 0.5);
+    }
+
+    .btn-tryon:disabled {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      padding: 13px 20px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .status-chip {
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .status-chip.success {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+    }
+
+    .status-chip.error {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--error);
+    }
+
+    .status-chip.info {
+      background: rgba(124, 58, 237, 0.15);
+      color: var(--accent-2);
+    }
+
+    /* ══════════════════════════════════════════════
+       RIGHT PANEL — Size Recommender
+    ══════════════════════════════════════════════ */
+    .right-panel {
+      background: var(--bg-surface);
+      border-left: 1px solid var(--glass-border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .right-inner {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Size form */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .field-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    .field-wrap input {
+      width: 100%;
+      padding: 11px 38px 11px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-family: inherit;
+      transition: var(--transition);
+    }
+
+    .field-wrap input:focus {
+      outline: none;
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15);
+    }
+
+    .field-unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .btn-recommend {
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-recommend:hover {
+      opacity: 0.88;
+      transform: translateY(-1px);
+    }
+
+    /* Size result card */
+    .size-result {
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .size-result.visible {
+      display: flex;
+    }
+
+    .size-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .size-badge {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .bmi-pill {
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(124, 58, 237, 0.15);
+      color: var(--accent-2);
+    }
+
+    .measurements {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .meas-item {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .meas-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      font-weight: 500;
+    }
+
+    .meas-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .fit-note {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(124, 58, 237, 0.08);
+      border-left: 3px solid var(--accent-1);
+    }
+
+    /* Module links */
+    .module-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .module-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      text-decoration: none;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: var(--transition);
+    }
+
+    .module-link:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+      border-color: var(--accent-2);
+    }
+
+    .module-link .link-icon {
+      font-size: 1.2rem;
+    }
+
+    .module-link .link-arrow {
+      margin-left: auto;
+      opacity: 0.5;
+    }
+
+    .module-link .link-badge {
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(124, 58, 237, 0.15);
+      color: var(--accent-2);
+    }
+
+    .module-link.female-only {
+      border-color: rgba(236, 72, 153, 0.3);
+    }
+
+    .module-link.female-only:hover {
+      border-color: var(--accent-3);
+    }
+
+    /* Pose info card */
+    .pose-card {
+      background: rgba(16, 185, 129, 0.06);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: none;
+    }
+
+    .pose-card.visible {
+      display: block;
+    }
+
+    .pose-card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--success);
+      margin-bottom: 8px;
+    }
+
+    .pose-stats {
+      display: flex;
+      gap: 12px;
+    }
+
+    .pose-stat {
+      flex: 1;
+      text-align: center;
+    }
+
+    .pose-stat-val {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .pose-stat-lbl {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.3s ease;
+      max-width: 320px;
+      backdrop-filter: blur(12px);
+    }
+
+    .toast.success {
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .toast.error {
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes slideOut {
+      to {
+        transform: translateX(110%);
+        opacity: 0;
+      }
+    }
+
+    /* Webcam container */
+    #webcam-img {
+      display: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .main-layout {
+        grid-template-columns: 240px 1fr 260px;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        height: auto;
+        overflow: visible;
+      }
+
+      .left-panel,
+      .right-panel {
+        border: none;
+        border-bottom: 1px solid var(--glass-border);
+      }
+
+      .center-panel {
+        min-height: 60vh;
+      }
+
+      .header {
+        padding: 12px 20px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+    .modal-overlay.open{display:flex;}
+    .modal-box{background:var(--bg-surface);border:1px solid var(--glass-border);border-radius:var(--radius-xl);padding:32px;width:min(420px,94vw);position:relative;animation:slideIn .3s ease;}
+    .modal-title{font-size:1.25rem;font-weight:800;margin-bottom:20px;background:linear-gradient(135deg,var(--accent-2),var(--accent-3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .modal-input{width:100%;padding:11px 14px;background:var(--bg-card);border:1px solid var(--glass-border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:.875rem;font-family:inherit;margin-bottom:12px;box-sizing:border-box;}
+    .modal-input:focus{outline:none;border-color:var(--accent-2);box-shadow:0 0 0 3px rgba(168,85,247,.15);}
+    .modal-submit{width:100%;padding:12px;border-radius:var(--radius-md);background:linear-gradient(135deg,var(--accent-1),var(--accent-2));color:#fff;font-size:.9rem;font-weight:700;border:none;cursor:pointer;transition:var(--transition);}
+    .modal-submit:hover{opacity:.88;transform:translateY(-1px);}
+    .modal-toggle{text-align:center;margin-top:14px;font-size:.8rem;color:var(--text-muted);}
+    .modal-toggle a{color:var(--accent-2);cursor:pointer;}
+    .modal-close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--text-muted);font-size:1.2rem;cursor:pointer;}
+    .user-chip{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-sm);background:rgba(124,58,237,.12);border:1px solid var(--accent-1);color:var(--accent-2);font-size:.82rem;font-weight:600;}
+    .stylist-panel{background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.2);border-radius:var(--radius-md);padding:14px;}
+    .stylist-textarea{width:100%;padding:10px 12px;background:var(--bg-card);border:1px solid var(--glass-border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:.82rem;font-family:inherit;resize:none;height:68px;box-sizing:border-box;}
+    .stylist-textarea:focus{outline:none;border-color:var(--accent-2);}
+    .stylist-result{margin-top:10px;font-size:.78rem;color:var(--text-secondary);line-height:1.5;display:none;}
+    .stylist-result.visible{display:block;}
+    .stylist-tip{padding:8px 10px;background:rgba(168,85,247,.08);border-left:3px solid var(--accent-2);border-radius:0 var(--radius-sm) var(--radius-sm) 0;font-style:italic;margin-bottom:8px;}
+    .fav-btn{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.7rem;transition:var(--transition);}
+    .fav-btn:hover,.fav-btn.saved{background:rgba(236,72,153,.85);}
+    .body-shape-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:rgba(168,85,247,.12);color:var(--accent-2);font-size:.72rem;font-weight:700;margin:4px 0 2px;}
+    .skin-swatch{width:18px;height:18px;border-radius:50%;border:2px solid var(--glass-border);display:inline-block;vertical-align:middle;}
+    .skin-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--glass-border);display:inline-block;cursor:pointer;transition:var(--transition);}
+    .skin-dot:hover{transform:scale(1.25);}
+    .skin-palette{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+    .outfit-items{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+    .outfit-item-card{border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--glass-border);background:var(--bg-card);position:relative;cursor:pointer;}
+    .outfit-item-card img{width:100%;aspect-ratio:3/4;object-fit:cover;}
+    .outfit-item-card .card-name{padding:4px 6px;font-size:.65rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .occasion-pill{padding:5px 12px;border-radius:99px;font-size:.75rem;font-weight:600;border:1px solid var(--glass-border);background:var(--bg-card);color:var(--text-secondary);cursor:pointer;transition:var(--transition);}
+    .occasion-pill.active{background:var(--accent-1);color:#fff;border-color:transparent;}
+    .occasion-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <header class="header">
+    <a class="logo" href="#">
+      <span class="logo-icon">✦</span> Smart Fit
+    </a>
+    <nav class="nav-links">
+      <a class="nav-link active" href="/">AI Try-On</a>
+      <button class="nav-link" id="nav-stylist-btn" onclick="toggleStylistPanel()">✨ AI Stylist</button>
+      <a class="nav-link" href="../proj/Female/index.html" target="_blank">🧊 3D Avatar</a>
+    </nav>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="nav-cta" id="btn-auth-open" onclick="openAuthModal()" style="background:var(--bg-card);border:1px solid var(--glass-border);color:var(--text-secondary);padding:8px 16px;">👤 Login</button>
+      <div class="user-chip" id="user-chip" style="display:none;">
+        <span id="user-display">User</span>
+        <button onclick="doLogout()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;padding:0 0 0 6px;">↩</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════ MAIN LAYOUT ═══════════════════ -->
+  <div class="main-layout">
+
+    <!-- ───── LEFT PANEL ───── -->
+    <aside class="left-panel">
+
+      <!-- Gender Toggle -->
+      <div class="panel-section">
+        <div class="panel-label">Gender</div>
+        <div class="gender-toggle">
+          <button class="gender-btn active" id="btn-female" data-gender="female">
+            ♀ Female
+          </button>
+          <button class="gender-btn" id="btn-male" data-gender="male">
+            ♂ Male
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Toggle -->
+      <div class="panel-section">
+        <div class="panel-label">Try-On Mode</div>
+        <div class="mode-toggle">
+          <button class="mode-btn active" data-mode="upload" id="mode-upload">
+            <span class="mode-icon">📸</span>
+            <div>
+              <div>Photo Upload</div>
+              <div class="mode-desc">Upload your photo for AI try-on</div>
+            </div>
+            <span class="mode-badge">AI</span>
+          </button>
+          <button class="mode-btn" data-mode="webcam" id="mode-webcam">
+            <span class="mode-icon">🎥</span>
+            <div>
+              <div>Live Webcam</div>
+              <div class="mode-desc">Real-time clothing overlay</div>
+            </div>
+            <span class="mode-badge">LIVE</span>
+          </button>
+          <button class="mode-btn" data-mode="3d" id="mode-3d">
+            <span class="mode-icon">🧊</span>
+            <div>
+              <div>3D Avatar</div>
+              <div class="mode-desc" id="mode-3d-desc">Female only · Opens in new tab</div>
+            </div>
+            <span class="mode-badge" id="mode-3d-badge">3D</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filter -->
+      <div class="panel-section">
+        <div class="panel-label">Category</div>
+        <div class="category-pills">
+          <button class="cat-pill active" data-cat="all">All</button>
+          <button class="cat-pill" data-cat="top" id="cat-top">Tops</button>
+          <button class="cat-pill" data-cat="bottom">Bottoms</button>
+          <button class="cat-pill" data-cat="dress" id="cat-dress">Dresses</button>
+        </div>
+      </div>
+
+      <!-- Clothing Grid -->
+      <div class="panel-section" style="flex:1;">
+        <div class="panel-label">Select Clothing</div>
+        <div class="clothing-grid" id="clothing-grid">
+          <div class="clothes-loading">Loading catalog…</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ───── CENTER PANEL ───── -->
+    <main class="center-panel">
+      <div class="preview-area">
+
+        <!-- Upload Zone (shown by default) -->
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="file-input" accept="image/*" />
+          <div class="upload-icon">🖼️</div>
+          <div class="upload-title">Upload Your Photo</div>
+          <div class="upload-sub">
+            Drag & drop a clear, front-facing photo<br>
+            JPEG or PNG · Max 10 MB
+          </div>
+          <div class="upload-btn-row">
+            <button class="btn-upload" id="btn-pick-file">
+              📂 Browse File
+            </button>
+            <button class="btn-webcam" id="btn-toggle-webcam">
+              📷 Use Webcam
+            </button>
+          </div>
+        </div>
+
+        <!-- Preview Split (shown after upload) -->
+        <div class="preview-split" id="preview-split">
+          <!-- Original / Webcam pane -->
+          <div class="preview-pane pane-original">
+            <div class="preview-label" id="orig-label">ORIGINAL</div>
+            <img id="original-img" src="" alt="Original photo" style="display:none;" />
+            <img id="webcam-img" src="" alt="Webcam" style="display:none;" onerror="handleWebcamError()" />
+            <div id="orig-empty" style="color:var(--text-muted);font-size:0.85rem;">Upload to preview</div>
+          </div>
+          <!-- Result pane -->
+          <div class="preview-pane pane-result">
+            <div class="preview-label">TRY-ON RESULT</div>
+            <img id="result-img" src="" alt="Try-on result" style="display:none;" />
+            <div id="result-empty" style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:20px;">
+              Select clothing &amp; click<br><strong>Apply Try-On</strong>
+            </div>
+            <div class="loading-overlay hidden" id="loading-overlay">
+              <div class="spinner"></div>
+              <div class="loading-text">Applying try-on…</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Action Bar -->
+      <div class="action-bar">
+        <span class="status-chip info" id="status-chip" style="display:none;"></span>
+        <button class="btn-secondary" id="btn-reset" disabled>🔄 Reset</button>
+        <button class="btn-tryon" id="btn-tryon" disabled>✨ Apply Try-On</button>
+        <button class="btn-secondary" id="btn-download" disabled>💾 Download</button>
+      </div>
+    </main>
+
+    <!-- ───── RIGHT PANEL ───── -->
+    <aside class="right-panel">
+      <div class="right-inner">
+
+        <!-- Pose Detection Info -->
+        <div>
+          <div class="panel-label">Pose Detection</div>
+          <div class="pose-card" id="pose-card">
+            <div class="pose-card-title">✅ Body Detected</div>
+            <div class="pose-stats">
+              <div class="pose-stat">
+                <div class="pose-stat-val" id="stat-shoulder">–</div>
+                <div class="pose-stat-lbl">Shoulder px</div>
+              </div>
+              <div class="pose-stat">
+                <div class="pose-stat-val" id="stat-torso">–</div>
+                <div class="pose-stat-lbl">Torso px</div>
+              </div>
+            </div>
+          </div>
+          <div id="pose-hint" style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;">
+            Upload a clear front-facing photo to detect body landmarks.
+          </div>
+        </div>
+
+        <!-- Size Recommender -->
+        <div>
+          <div class="panel-label">Size Recommender</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="input-row">
+              <div class="input-group" style="flex:1;">
+                <label class="input-label" for="inp-height">Height</label>
+                <div class="field-wrap">
+                  <input type="number" id="inp-height" placeholder="170" step="any" />
+                  <span class="field-unit">cm</span>
+                </div>
+              </div>
+              <div class="input-group" style="flex:1;">
+                <label class="input-label" for="inp-weight">Weight</label>
+                <div class="field-wrap">
+                  <input type="number" id="inp-weight" placeholder="65" step="any" />
+                  <span class="field-unit">kg</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn-recommend" id="btn-recommend">📏 Recommend My Size</button>
+          </div>
+          <div class="size-result" id="size-result">
+            <div class="size-badge-row">
+              <div class="size-badge" id="size-value">M</div>
+              <div class="bmi-pill" id="bmi-value">BMI 22.3</div>
+            </div>
+            <div class="body-shape-badge" id="body-shape-badge" style="display:none;">⬡ <span id="body-shape-label"></span></div>
+            <div class="measurements" id="measurements"></div>
+            <div class="fit-note" id="fit-note"></div>
+            <div class="fit-note" id="shape-tip" style="display:none;border-left-color:var(--accent-3);margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <!-- AI Stylist Panel -->
+        <div>
+          <div class="panel-label">AI Stylist</div>
+          <div class="stylist-panel">
+            <textarea class="stylist-textarea" id="stylist-input" placeholder="e.g. beach vacation, office party, job interview…"></textarea>
+            <button class="btn-recommend" id="btn-stylist" style="margin-top:8px;" onclick="runStylist()">✨ Get Suggestions</button>
+            <div class="stylist-result" id="stylist-result">
+              <div class="stylist-tip" id="stylist-tip"></div>
+              <div class="outfit-items" id="stylist-items"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skin Tone Colour Panel (appears after photo upload) -->
+        <div id="skin-panel" style="display:none;">
+          <div class="panel-label">Colours for Your Skin Tone</div>
+          <div class="stylist-panel" style="padding:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span class="skin-swatch" id="skin-swatch"></span>
+              <span id="skin-label" style="font-size:.8rem;color:var(--text-secondary);"></span>
+            </div>
+            <div class="skin-palette" id="skin-palette"></div>
+            <div id="skin-tip" style="font-size:.72rem;color:var(--text-muted);margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Outfit Recommender Panel -->
+        <div>
+          <div class="panel-label">Occasion Outfits</div>
+          <div class="occasion-pills" id="occasion-pills"></div>
+          <div class="outfit-items" id="outfit-items"><div style="color:var(--text-muted);font-size:.78rem;">Select an occasion above</div></div>
+          <div id="outfit-tip" style="font-size:.72rem;color:var(--text-muted);margin-top:8px;display:none;"></div>
+        </div>
+
+        <!-- Quick Links -->
+        <div>
+          <div class="panel-label">More Features</div>
+          <div class="module-links">
+            <a class="module-link" href="#" onclick="openAnalyticsModal();return false;">
+              <span class="link-icon">📊</span><div>Analytics Dashboard</div><span class="link-arrow">↗</span>
+            </a>
+            <a class="module-link" href="../proj/Female/index.html" target="_blank">
+              <span class="link-icon">🧊</span><div>3D Avatar</div><span class="link-arrow">↗</span>
+            </a>
+            <a class="module-link" href="#" onclick="window.open(window.location.protocol==='file:'?'../proj/Final Body Cal/index.html':'/body-shape','_blank');return false;">
+              <span class="link-icon">📐</span><div>Body Shape Calc</div><span class="link-arrow">↗</span>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- ═══ AUTH MODAL ═══ -->
+  <div class="modal-overlay" id="auth-modal" onclick="handleAuthOverlay(event)">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeAuthModal()">✕</button>
+      <div class="modal-title" id="auth-title">Sign In to Smart Fit</div>
+      <div id="auth-reg-fields" style="display:none;">
+        <input class="modal-input" id="auth-username" type="text" placeholder="Username (min 3 chars)" />
+        <input class="modal-input" id="auth-email"    type="email" placeholder="Email address" />
+      </div>
+      <input class="modal-input" id="auth-identifier" type="text" placeholder="Username or email" />
+      <input class="modal-input" id="auth-password"   type="password" placeholder="Password" />
+      <button class="modal-submit" id="auth-submit" onclick="submitAuth()">Sign In</button>
+      <div class="modal-toggle">
+        <span id="auth-toggle-text">Don't have an account?</span>
+        <a onclick="toggleAuthMode()"> <span id="auth-toggle-link">Register</span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ ANALYTICS MODAL ═══ -->
+  <div class="modal-overlay" id="analytics-modal" onclick="handleAnalyticsOverlay(event)">
+    <div class="modal-box" style="max-width:450px; width:90%;">
+      <button class="modal-close" onclick="closeAnalyticsModal()">✕</button>
+      <div class="modal-title">Usage Statistics</div>
+      
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; padding:16px; background:var(--bg-card); border-radius:var(--radius-md); border:1px solid var(--glass-border);">
+        <div style="font-size:0.95rem; font-weight:600;">Total Try-Ons</div>
+        <div id="stat-total" style="font-size:1.4rem; font-weight:800; color:var(--accent-2);">0</div>
+      </div>
+      
+      <div class="panel-label" style="margin-top:15px; margin-bottom:8px;">Top Clothing Items</div>
+      <div id="stat-top-clothes" style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:20px; display:flex; flex-direction:column; gap:10px;">
+        <div class="clothes-loading">Loading...</div>
+      </div>
+      
+      <div class="panel-label" style="margin-top:10px; margin-bottom:8px;">Category Popularity</div>
+      <div id="stat-categories" style="font-size:0.85rem; color:var(--text-secondary); display:flex; gap:8px; flex-wrap:wrap;"></div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ═══════════════════ JAVASCRIPT ═══════════════════ -->
+  <script>
+    /* ═══════════════════════════════════════════════════════════
+       STATE
+    ═══════════════════════════════════════════════════════════ */
+    const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+
+    const state = {
+      gender: 'female',
+      mode: 'upload',        // 'upload' | 'webcam' | '3d'
+      selectedCategory: 'all',
+      selectedClothing: null,            // { id, name, category }
+      uploadDone: false,
+      poseDone: false,
+      resultDone: false,
+      webcamActive: false,
+    };
+
+    /* ═══════════════════════════════════════════════════════════
+       DOM REFS
+    ═══════════════════════════════════════════════════════════ */
+    const $ = id => document.getElementById(id);
+    const uploadZone = $('upload-zone');
+    const previewSplit = $('preview-split');
+    const fileInput = $('file-input');
+    const originalImg = $('original-img');
+    const webcamImg = $('webcam-img');
+    const resultImg = $('result-img');
+    const resultEmpty = $('result-empty');
+    const origEmpty = $('orig-empty');
+    const loadingOverlay = $('loading-overlay');
+    const btnTryon = $('btn-tryon');
+    const btnDownload = $('btn-download');
+    const btnReset = $('btn-reset');
+    const btnRecommend = $('btn-recommend');
+    const statusChip = $('status-chip');
+    const clothingGrid = $('clothing-grid');
+    const sizeResult = $('size-result');
+    const poseCard = $('pose-card');
+    const poseHint = $('pose-hint');
+
+    /* ═══════════════════════════════════════════════════════════
+       TOAST NOTIFICATIONS
+    ═══════════════════════════════════════════════════════════ */
+    function showToast(msg, type = 'info') {
+      const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+      $('toast-container').appendChild(el);
+      setTimeout(() => {
+        el.style.animation = 'slideOut 0.3s ease forwards';
+        setTimeout(() => el.remove(), 300);
+      }, 3500);
+    }
+
+    function setStatus(msg, type = 'info') {
+      statusChip.textContent = msg;
+      statusChip.className = `status-chip ${type}`;
+      statusChip.style.display = msg ? '' : 'none';
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GENDER TOGGLE
+    ═══════════════════════════════════════════════════════════ */
+    document.querySelectorAll('.gender-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.gender-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.gender = btn.dataset.gender;
+
+        // 3D mode only enabled for female
+        const mode3dBtn = $('mode-3d');
+        const mode3dDesc = $('mode-3d-desc');
+        if (state.gender === 'male') {
+          mode3dBtn.classList.add('disabled');
+          mode3dBtn.onclick = () => showToast('3D Avatar is not yet available for Male. Coming soon!', 'info');
+          mode3dDesc.textContent = 'Available for Female only';
+        } else {
+          mode3dBtn.classList.remove('disabled');
+          mode3dBtn.onclick = null;
+          mode3dDesc.textContent = 'Female only · Opens in new tab';
+        }
+
+        // Hide dress category for males
+        const catDress = $('cat-dress');
+        catDress.style.display = state.gender === 'male' ? 'none' : '';
+
+        loadClothingCatalog();
+      });
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       MODE TOGGLE
+    ═══════════════════════════════════════════════════════════ */
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+
+        // Block 3D for male
+        if (mode === '3d' && state.gender === 'male' && btn.classList.contains('disabled')) return;
+        // 3D opens external link
+        if (mode === '3d') {
+          window.open('../Female/index.html', '_blank');
+          return;
+        }
+
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.mode = mode;
+        updateModeUI();
+      });
+    });
+
+    function updateModeUI() {
+      if (state.mode === 'webcam') {
+        startWebcam();
+      } else {
+        stopWebcam();
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       WEBCAM
+    ═══════════════════════════════════════════════════════════ */
+    function startWebcam() {
+      state.webcamActive = true;
+      showPreviewSplit();
+      origEmpty.style.display = 'none';
+      originalImg.style.display = 'none';
+      webcamImg.style.display = 'block';
+      webcamImg.src = API_BASE + '/api/webcam_feed?' + Date.now();
+      $('orig-label').textContent = 'LIVE WEBCAM';
+      $('btn-toggle-webcam').classList.add('active-webcam');
+      setStatus('Webcam active', 'info');
+    }
+
+    function handleWebcamError() {
+      if (state.webcamActive) {
+        stopWebcam();
+        showToast('Failed to connect to webcam stream. Is the backend running?', 'error');
+      }
+    }
+
+    function stopWebcam() {
+      if (!state.webcamActive) return;
+      state.webcamActive = false;
+      webcamImg.style.display = 'none';
+      webcamImg.src = '';
+      $('orig-label').textContent = 'ORIGINAL';
+      $('btn-toggle-webcam').classList.remove('active-webcam');
+      fetch(API_BASE + '/api/webcam/stop', { method: 'POST' });
+      if (!state.uploadDone) {
+        hidePreviewSplit();
+      } else {
+        originalImg.style.display = 'block';
+      }
+    }
+
+    $('btn-toggle-webcam').addEventListener('click', () => {
+      if (state.webcamActive) stopWebcam();
+      else startWebcam();
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       FILE UPLOAD
+    ═══════════════════════════════════════════════════════════ */
+    $('btn-pick-file').addEventListener('click', () => fileInput.click());
+
+    // Drag & drop
+    uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+    uploadZone.addEventListener('drop', e => {
+      e.preventDefault(); uploadZone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) uploadFile(file);
+    });
+    uploadZone.addEventListener('click', e => {
+      if (e.target === uploadZone) fileInput.click();
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) uploadFile(fileInput.files[0]);
+    });
+
+    async function uploadFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select an image file (JPEG or PNG).', 'error'); return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('File too large. Max 10 MB.', 'error'); return;
+      }
+
+      // Show local preview immediately
+      const localURL = URL.createObjectURL(file);
+      originalImg.src = localURL;
+
+      setStatus('Uploading & detecting pose…', 'info');
+      btnTryon.disabled = true;
+      showPreviewSplit();
+      origEmpty.style.display = 'none';
+      originalImg.style.display = 'block';
+
+      const fd = new FormData();
+      fd.append('photo', file);
+
+      try {
+        const res = await fetch(API_BASE + '/api/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+
+        if (!data.success) throw new Error(data.message);
+
+        // Replace local preview with annotated image
+        originalImg.src = 'data:image/jpeg;base64,' + data.annotated_image_b64;
+        state.uploadDone = true;
+
+        if (data.pose_detected) {
+          state.poseDone = true;
+          poseCard.classList.add('visible');
+          poseHint.style.display = 'none';
+          $('stat-shoulder').textContent = data.shoulder_width_px + 'px';
+          $('stat-torso').textContent = data.torso_height_px + 'px';
+          setStatus('Pose detected ✔', 'success');
+          showToast('Body landmarks detected! Select a clothing item.', 'success');
+        } else {
+          setStatus('Uploaded (no pose)', 'info');
+          showToast(data.message, 'info');
+        }
+        // Show skin tone palette if detected
+        if (data.skin_tone) showSkinTone(data.skin_tone);
+
+        btnReset.disabled = false;
+        updateTryonButton();
+      } catch (err) {
+        showToast('Upload failed: ' + err.message, 'error');
+        setStatus('Upload failed', 'error');
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       CLOTHING CATALOG
+    ═══════════════════════════════════════════════════════════ */
+    async function loadClothingCatalog() {
+      clothingGrid.innerHTML = '<div class="clothes-loading">Loading…</div>';
+      state.selectedClothing = null;
+      updateTryonButton();
+
+      try {
+        const url = `${API_BASE}/api/clothing?gender=${state.gender}&category=${state.selectedCategory}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        renderClothingGrid(data.items || []);
+      } catch {
+        clothingGrid.innerHTML = '<div class="clothes-loading">Failed to load catalog.</div>';
+      }
+    }
+
+    function renderClothingGrid(items) {
+      if (!items.length) {
+        clothingGrid.innerHTML = `<div class="clothes-loading">No items found for this filter.</div>`;
+        return;
+      }
+      clothingGrid.innerHTML = items.map((item, i) => `
+        <div class="clothing-card" data-id="${item.id}" data-name="${item.name}"
+             data-category="${item.category}" data-idx="${i}"
+             role="button" tabindex="0" aria-label="Select ${item.name}">
+          <img src="${API_BASE}${item.thumbnail.startsWith('/') ? item.thumbnail : (item.thumbnail.startsWith('http') ? item.thumbnail : '/static/clothing/' + state.gender + '/' + item.thumbnail)}" alt="${item.name}"
+               loading="lazy" onerror="this.src='https://placehold.co/200x270/1e1e2e/7c3aed?text=\u{1F457}'" />
+          <button class="fav-btn" title="Save to favorites"
+            onclick="event.stopPropagation();toggleFavorite(this,${JSON.stringify(item).replace(/"/g,'&quot;')})">🤍</button>
+          <div class="check-badge">✓</div>
+          <div class="card-name">${item.name}</div>
+        </div>
+      `).join('');
+
+      // Attach click handlers
+      clothingGrid.querySelectorAll('.clothing-card').forEach(card => {
+        card.addEventListener('click', () => selectClothing(card));
+      });
+    }
+
+    function selectClothing(card) {
+      clothingGrid.querySelectorAll('.clothing-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.selectedClothing = {
+        id: card.dataset.id,
+        name: card.dataset.name,
+        category: card.dataset.category,
+      };
+      updateTryonButton();
+
+      // If webcam active, update webcam clothing
+      if (state.webcamActive) {
+        fetch(API_BASE + '/api/webcam/clothing', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            clothing_id: state.selectedClothing.id,
+            gender: state.gender,
+            category: state.selectedClothing.category,
+          })
+        });
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       CATEGORY FILTER
+    ═══════════════════════════════════════════════════════════ */
+    document.querySelectorAll('.cat-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.selectedCategory = pill.dataset.cat;
+        loadClothingCatalog();
+      });
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       TRY-ON BUTTON
+    ═══════════════════════════════════════════════════════════ */
+    function updateTryonButton() {
+      const canTryon = state.uploadDone && state.selectedClothing && !state.webcamActive;
+      btnTryon.disabled = !canTryon;
+    }
+
+    btnTryon.addEventListener('click', async () => {
+      if (!state.uploadDone || !state.selectedClothing) return;
+
+      loadingOverlay.classList.remove('hidden');
+      btnTryon.disabled = true;
+      setStatus('Applying try-on…', 'info');
+
+      try {
+        const res = await fetch(API_BASE + '/api/tryon', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            clothing_id: state.selectedClothing.id,
+            gender: state.gender,
+            category: state.selectedClothing.category,
+          })
+        });
+        const data = await res.json();
+
+        if (!data.success) throw new Error(data.message);
+
+        resultImg.src = 'data:image/jpeg;base64,' + data.result_image_b64;
+        resultImg.style.display = 'block';
+        resultEmpty.style.display = 'none';
+        state.resultDone = true;
+        btnDownload.disabled = false;
+        setStatus('Try-on complete ✔', 'success');
+        showToast(`Wearing: ${state.selectedClothing.name} 🎉`, 'success');
+      } catch (err) {
+        showToast('Try-on failed: ' + err.message, 'error');
+        setStatus('Failed', 'error');
+      } finally {
+        loadingOverlay.classList.add('hidden');
+        updateTryonButton();
+      }
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       DOWNLOAD
+    ═══════════════════════════════════════════════════════════ */
+    btnDownload.addEventListener('click', async () => {
+      if (!state.resultDone) return;
+      try {
+        const res = await fetch(API_BASE + '/api/download', { method: 'POST' });
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'smartfit_tryon.jpg'; a.click();
+        URL.revokeObjectURL(url);
+        showToast('Result image downloaded!', 'success');
+      } catch { showToast('Download failed.', 'error'); }
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       RESET
+    ═══════════════════════════════════════════════════════════ */
+    btnReset.addEventListener('click', () => {
+      state.uploadDone = false; state.poseDone = false; state.resultDone = false;
+      state.selectedClothing = null;
+      originalImg.src = ''; originalImg.style.display = 'none';
+      resultImg.src = ''; resultImg.style.display = 'none';
+      resultEmpty.style.display = '';
+      origEmpty.style.display = '';
+      poseCard.classList.remove('visible');
+      poseHint.style.display = '';
+      hidePreviewSplit();
+      clothingGrid.querySelectorAll('.clothing-card').forEach(c => c.classList.remove('selected'));
+      btnDownload.disabled = true; btnReset.disabled = true;
+      statusChip.style.display = 'none';
+      fileInput.value = '';
+      stopWebcam();
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       SIZE RECOMMENDER
+    ═══════════════════════════════════════════════════════════ */
+    btnRecommend.addEventListener('click', async () => {
+      const h = parseFloat($('inp-height').value);
+      const w = parseFloat($('inp-weight').value);
+      if (isNaN(h) || h < 100 || h > 250) { showToast('Enter height between 100–250 cm.', 'error'); return; }
+      if (isNaN(w) || w < 20  || w > 300) { showToast('Enter weight between 20–300 kg.',  'error'); return; }
+      btnRecommend.textContent = '…Calculating'; btnRecommend.disabled = true;
+      try {
+        const res  = await fetch(API_BASE + '/api/size', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({height_cm:h, weight_kg:w, gender:state.gender}) });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Failed');
+        $('size-value').textContent = data.size;
+        $('bmi-value').textContent  = 'BMI ' + data.bmi;
+        if (data.body_shape) { $('body-shape-label').textContent = data.body_shape; $('body-shape-badge').style.display = ''; }
+        $('measurements').innerHTML = [['Chest', data.chest_cm+' cm'],['Waist', data.waist_cm+' cm'],['Hip', data.hip_cm ? data.hip_cm+' cm' : '—']]
+          .map(([l,v]) => `<div class="meas-item"><div class="meas-label">${l}</div><div class="meas-value">${v}</div></div>`).join('');
+        $('fit-note').textContent = data.fit_note || '';
+        if (data.shape_tip) { $('shape-tip').textContent = '💡 ' + data.shape_tip; $('shape-tip').style.display = ''; }
+        sizeResult.classList.add('visible');
+        showToast(`Size: ${data.size}${data.body_shape ? ' · ' + data.body_shape : ''}`, 'success');
+      } catch(e) { showToast('Size check failed — is the backend running?', 'error'); }
+      finally { btnRecommend.textContent = '📏 Recommend My Size'; btnRecommend.disabled = false; }
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       UI HELPERS
+    ═══════════════════════════════════════════════════════════ */
+    function showPreviewSplit() {
+      uploadZone.style.display = 'none';
+      previewSplit.classList.add('visible');
+    }
+    function hidePreviewSplit() {
+      uploadZone.style.display = '';
+      previewSplit.classList.remove('visible');
+    }
+
+    /* ═══ INIT ═══ */
+    loadClothingCatalog();
+    checkAuth();
+    loadOccasions();
+
+    /* ═══ AUTH ═══ */
+    let authMode = 'login';
+    function openAuthModal() { $('auth-modal').classList.add('open'); }
+    function closeAuthModal() { $('auth-modal').classList.remove('open'); }
+    function handleAuthOverlay(e) { if(e.target===e.currentTarget) closeAuthModal(); }
+    function toggleAuthMode() {
+      authMode = authMode==='login' ? 'register' : 'login';
+      const isReg = authMode==='register';
+      $('auth-title').textContent     = isReg ? 'Create Account' : 'Sign In to Smart Fit';
+      $('auth-reg-fields').style.display  = isReg ? '' : 'none';
+      $('auth-submit').textContent    = isReg ? 'Create Account' : 'Sign In';
+      $('auth-toggle-text').textContent  = isReg ? 'Already have an account?' : 'Don\'t have an account?';
+      $('auth-toggle-link').textContent  = isReg ? 'Sign In' : 'Register';
+    }
+    async function submitAuth() {
+      const pw  = $('auth-password').value.trim();
+      let url, body;
+      if (authMode==='register') {
+        url  = API_BASE+'/api/auth/register';
+        body = {username:$('auth-username').value.trim(), email:$('auth-email').value.trim(), password:pw};
+      } else {
+        url  = API_BASE+'/api/auth/login';
+        body = {username:$('auth-identifier').value.trim(), password:pw};
+      }
+      try {
+        const res  = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), credentials:'include'});
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+        showAuthUser(data.user);
+        closeAuthModal();
+        showToast(data.message, 'success');
+      } catch(e) { showToast(e.message||'Auth failed.', 'error'); }
+    }
+    async function doLogout() {
+      await fetch(API_BASE+'/api/auth/logout', {method:'POST', credentials:'include'});
+      $('user-chip').style.display='none';
+      $('btn-auth-open').style.display='';
+      showToast('Logged out.', 'info');
+    }
+    async function checkAuth() {
+      try {
+        const res  = await fetch(API_BASE+'/api/auth/me', {credentials:'include'});
+        const data = await res.json();
+        if (data.logged_in) showAuthUser(data.user);
+      } catch {}
+    }
+    function showAuthUser(user) {
+      $('user-display').textContent = '👤 '+user.username;
+      $('user-chip').style.display  = '';
+      $('btn-auth-open').style.display = 'none';
+    }
+    function toggleStylistPanel() {
+      const r = document.querySelector('.right-inner');
+      const st = $('stylist-input');
+      if (st) st.focus();
+    }
+
+    /* ═══ AI STYLIST ═══ */
+    async function runStylist() {
+      const text = $('stylist-input').value.trim();
+      const btn  = $('btn-stylist');
+      btn.textContent='…'; btn.disabled=true;
+      try {
+        const res  = await fetch(API_BASE+'/api/stylist', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text, gender:state.gender, count:4})});
+        const data = await res.json();
+        $('stylist-tip').textContent = data.style_tip || '';
+        $('stylist-items').innerHTML = (data.items||[]).map(item => `
+          <div class="outfit-item-card" onclick="selectFromStylist('${item.id}','${item.name}','${item.category}')">
+            <img src="${item.thumbnail||'https://placehold.co/120x160/1e1e2e/7c3aed?text=👗'}" alt="${item.name}" loading="lazy" onerror="this.src='https://placehold.co/120x160/1e1e2e/7c3aed?text=👗'" />
+            <div class="card-name">${item.name}</div>
+          </div>`).join('');
+        $('stylist-result').classList.add('visible');
+        showToast('Suggestions ready! ('+data.understood_as+')', 'success');
+      } catch { showToast('Stylist unavailable — check backend.', 'error'); }
+      finally { btn.textContent='✨ Get Suggestions'; btn.disabled=false; }
+    }
+    function selectFromStylist(id, name, cat) {
+      state.selectedClothing = {id, name, category:cat};
+      showToast('Selected: '+name+' — click Apply Try-On!', 'info');
+      updateTryonButton();
+    }
+
+    /* ═══ OCCASIONS / OUTFIT RECOMMENDER ═══ */
+    async function loadOccasions() {
+      try {
+        const res  = await fetch(API_BASE+'/api/occasions');
+        const data = await res.json();
+        const pills = $('occasion-pills');
+        if (!pills || !data.occasions) return;
+        pills.innerHTML = data.occasions.map(o=>`<button class="occasion-pill" data-occ="${o}" onclick="loadOccasionOutfits('${o}')">${o.charAt(0).toUpperCase()+o.slice(1)}</button>`).join('');
+      } catch {}
+    }
+    async function loadOccasionOutfits(occasion) {
+      document.querySelectorAll('.occasion-pill').forEach(p=>p.classList.toggle('active', p.dataset.occ===occasion));
+      try {
+        const res  = await fetch(`${API_BASE}/api/outfit?gender=${state.gender}&occasion=${occasion}&count=4`);
+        const data = await res.json();
+        $('outfit-items').innerHTML = (data.items||[]).map(item=>`
+          <div class="outfit-item-card" onclick="selectFromStylist('${item.id}','${item.name}','${item.category}')">
+            <img src="${item.thumbnail||'https://placehold.co/120x160/1e1e2e/7c3aed?text=👗'}" loading="lazy" onerror="this.src='https://placehold.co/120x160/1e1e2e/7c3aed?text=👗'" />
+            <div class="card-name">${item.name}</div>
+          </div>`).join('');
+        const tipEl=$('outfit-tip'); if(data.note){tipEl.textContent='💡 '+data.note; tipEl.style.display='';}
+      } catch { $('outfit-items').innerHTML='<div style="color:var(--text-muted);font-size:.78rem;">Failed to load outfits.</div>'; }
+    }
+
+    /* ═══ SKIN TONE DISPLAY (called after upload) ═══ */
+    function showSkinTone(skin) {
+      if (!skin || !skin.label || skin.label==='Unknown') return;
+      $('skin-swatch').style.background = skin.hex||'#c17d48';
+      $('skin-label').textContent = skin.label+' skin tone';
+      $('skin-palette').innerHTML = (skin.palette||[]).map((hex,i)=>`<span class="skin-dot" style="background:${hex};" title="${(skin.names||[])[i]||hex}"></span>`).join('');
+      $('skin-tip').textContent = skin.tip||'';
+      $('skin-panel').style.display='';
+    }
+
+    /* ═══ FAVORITES (heart button on clothing cards) ═══ */
+    async function toggleFavorite(btn, item) {
+      if (!btn.classList.contains('saved')) {
+        try {
+          const res = await fetch(API_BASE+'/api/favorites', {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include',
+            body:JSON.stringify({clothing_id:item.id, clothing_name:item.name, gender:item.gender||state.gender, category:item.category, thumbnail:item.thumbnail||''})});
+          const d = await res.json();
+          if (d.success) { btn.classList.add('saved'); btn.textContent='❤️'; showToast('Saved to favorites!','success'); }
+          else if (res.status===401) { showToast('Log in to save favorites.','info'); openAuthModal(); }
+          else showToast(d.message||'Could not save.','error');
+        } catch { showToast('Could not save — check backend.','error'); }
+      }
+    }
+
+    /* ═══ ANALYTICS DASHBOARD ═══ */
+    function openAnalyticsModal() { 
+      $('analytics-modal').classList.add('open'); 
+      loadAnalyticsData();
+    }
+    function closeAnalyticsModal() { $('analytics-modal').classList.remove('open'); }
+    function handleAnalyticsOverlay(e) { if(e.target===e.currentTarget) closeAnalyticsModal(); }
+
+    async function loadAnalyticsData() {
+      try {
+        $('stat-top-clothes').innerHTML = '<div class="clothes-loading">Fetching data...</div>';
+        const res = await fetch(API_BASE+'/api/analytics');
+        const data = await res.json();
+        
+        if (data.success) {
+          $('stat-total').textContent = data.statistics.total_tryons.toLocaleString();
+          
+          if (!data.statistics.top_items || data.statistics.top_items.length === 0) {
+             $('stat-top-clothes').innerHTML = '<div>No try-ons yet!</div>';
+          } else {
+             $('stat-top-clothes').innerHTML = data.statistics.top_items.map(item => `
+               <div style="display:flex; justify-content:space-between; background:var(--bg-card); padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--glass-border);">
+                 <span style="font-weight:600; color:var(--text-primary);">${item.clothing_id}</span>
+                 <span style="font-weight:bold; color:var(--accent-1);">${item.try_count} tries</span>
+               </div>
+             `).join('');
+          }
+
+          if (data.statistics.category_split) {
+             $('stat-categories').innerHTML = data.statistics.category_split.map(cat => `
+               <div style="background:var(--bg-card); padding:6px 12px; border-radius:99px; border:1px solid var(--glass-border);">
+                 ${cat.category.toUpperCase()}: <span style="color:var(--accent-3); font-weight:bold;">${cat.count}</span>
+               </div>
+             `).join('');
+          }
+        }
+      } catch (e) {
+        $('stat-top-clothes').innerHTML = '<div style="color:var(--error);">Failed to load stats. Check backend.</div>';
+      }
+    }
+  </script>
+</body>
+
+</html>
